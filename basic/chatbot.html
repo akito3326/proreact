@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <title>chatbot</title>
+</head>
+
+<body>
+    <div class="js-container"></div>
+
+    <script src="https://unpkg.com/supersimpledev/react.js"></script>
+    <script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
+    <script src="https://unpkg.com/supersimpledev/babel.js"></script>
+    <script src="https://unpkg.com/supersimpledev/chatbot.js"></script>
+    <script type="text/babel">
+
+        function ChatInput({ setMessages }) {
+            const [inputText, setInputText] = React.useState("");
+            const [errorMessage, setErrorMessage] = React.useState("");
+
+            function handleInputChange(event) {
+                setInputText(event.target.value);
+            }
+
+            function handleSendMessage(event) {
+                event.preventDefault();
+
+                if (!inputText.trim()) {
+                    return;
+                }
+
+                const messageText = inputText.trim();
+                const customerMessage = {
+                    message: messageText,
+                    sender: "Customer",
+                    id: crypto.randomUUID()
+                };
+                setMessages(previousMessages => [...previousMessages, customerMessage]);
+                setInputText("");
+                setErrorMessage("");
+
+                Chatbot.getResponse(messageText).then((response) => {
+                    setMessages(previousMessages => [
+                        ...previousMessages,
+                        { message: response, sender: "ChatBot", id: crypto.randomUUID() }
+                    ]);
+                }).catch((error) => {
+                    console.error("Failed to get chatbot response:", error);
+                    setErrorMessage("Chatbot couldn't respond. Please try again.");
+                });
+            }
+
+            return (
+                <>
+                    <form onSubmit={handleSendMessage}>
+                        <input
+                            value={inputText}
+                            onChange={handleInputChange}
+                            type="text"
+                            placeholder="Send a message to Chatbot"
+                            aria-label="Message to Chatbot"
+                        />
+                        <button type="submit" disabled={!inputText.trim()}>Send</button>
+                    </form>
+                    {errorMessage && <p role="alert">{errorMessage}</p>}
+                </>
+            )
+        }
+
+        function ChatMessage({ message, sender })
+        {
+            return (
+                <>
+                    {sender === "ChatBot"
+                        ? <div>
+                            <img src="./chatbot.jpg" alt="Chatbot" width="45" height="45" />
+
+                            {message}
+                        </div>
+                        : <div>
+
+                            {message}
+
+                            <img src="./customer.png" alt="Customer" width="45" height="45" />
+
+                        </div>}
+                </>
+            );
+        }
+
+
+        function MessageList({ messages }) {
+            return (
+                <>
+                    {messages.map((chatMessage) => {
+                        return (
+                            <ChatMessage
+                                key={chatMessage.id}
+                                message={chatMessage.message}
+                                sender={chatMessage.sender}
+                            />
+                        );
+                    })}
+                </>
+            );
+
+        }
+
+        function App() {
+            const [messages, setMessages] = React.useState([
+                { message: "Hello ChatBot", sender: "Customer", id: 'id1' },
+
+                { message: "How can I help you today?", sender: "ChatBot", id: 'id2' },
+
+                { message: "can you get me todays date", sender: "Customer", id: 'id3' },
+
+                { message: "today is december 8", sender: "ChatBot", id: 'id4' }
+            ]);
+
+            return (
+                <>
+                    <ChatInput
+                        setMessages={setMessages}
+                    />
+                    <MessageList 
+                        messages={messages}
+                    />
+                </>
+            );
+        }
+
+        const rootElement = document.querySelector('.js-container');
+        ReactDOM.createRoot(rootElement).render(<App></App>);
+    </script>
+</body>
+
+</html>
